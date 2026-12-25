@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор рациона при ЖДА</title>
+    <style>
+        :root {
+            --bg-color: #fdfbf7;
+            --card-bg: #ffffff;
+            --text-main: #2c2520;
+            --text-muted: #786c63;
+            --accent: #e06d53;
+            --accent-hover: #c9583f;
+            --badge-bg: #f4ebe4;
+            --iron-bg: #fdece8;
+            --shadow: 0 10px 25px -5px rgba(44, 37, 32, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 36px 20px;
+        }
+
+        .container {
+            max-width: 1180px;
+            width: 100%;
+            text-align: center;
+        }
+
+        header {
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 18px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 1050px) {
+            .grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 680px) {
+            .grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 440px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid #efe7df;
+            border-radius: 20px;
+            padding: 20px 16px;
+            box-shadow: var(--shadow);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 25px -5px rgba(44, 37, 32, 0.1);
+        }
+
+        .meal-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            background: var(--badge-bg);
+            padding: 5px 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .image-wrapper {
+            width: 120px;
+            height: 110px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s ease, transform 0.25s ease;
+        }
+
+        .image-wrapper.fade {
+            opacity: 0.15;
+            transform: scale(0.92);
+        }
+
+        .dish-title {
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1.35;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .dish-weight {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .summary-bar {
+            display: inline-block;
+            background-color: var(--iron-bg);
+            color: var(--text-main);
+            padding: 12px 28px;
+            border-radius: 14px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 28px;
+            border: 1px solid #f7d6ce;
+        }
+
+        .summary-bar span {
+            color: var(--accent);
+        }
+
+        .btn-generate {
+            background-color: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 16px 38px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px -5px rgba(224, 109, 83, 0.4);
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-generate:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-generate:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Конструктор рациона при ЖДА</h1>
+        <p class="subtitle">Нажмите на кнопку, чтобы собрать случайное меню из 5 приёмов пищи</p>
+    </header>
+
+    <div class="grid">
+        <div class="card">
+            <span class="meal-badge">Завтрак</span>
+            <div class="image-wrapper" id="wrap-breakfast">
+                <canvas id="canvas-breakfast" width="120" height="110"></canvas>
+            </div>
+            <div class="dish-title" id="title-breakfast">...</div>
+            <div class="dish-weight" id="weight-breakfast"></div>
+        </div>
+
+        <div class="card">
+            <span class="meal-badge">Обед</span>
+            <div class="image-wrapper" id="wrap-lunch">
+                <canvas id="canvas-lunch" width="120" height="110"></canvas>
+            </div>
+            <div class="dish-title" id="title-lunch">...</div>
+            <div class="dish-weight" id="weight-lunch"></div>
+        </div>
+
+        <div class="card">
+            <span class="meal-badge">Ужин</span>
+            <div class="image-wrapper" id="wrap-dinner">
+                <canvas id="canvas-dinner" width="120" height="110"></canvas>
+            </div>
+            <div class="dish-title" id="title-dinner">...</div>
+            <div class="dish-weight" id="weight-dinner"></div>
+        </div>
+
+        <div class="card">
+            <span class="meal-badge">Перекус</span>
+            <div class="image-wrapper" id="wrap-snack1">
+                <canvas id="canvas-snack1" width="120" height="110"></canvas>
+            </div>
+            <div class="dish-title" id="title-snack1">...</div>
+            <div class="dish-weight" id="weight-snack1"></div>
+        </div>
+
+        <div class="card">
+            <span class="meal-badge">Второй перекус</span>
+            <div class="image-wrapper" id="wrap-snack2">
+                <canvas id="canvas-snack2" width="120" height="110"></canvas>
+            </div>
+            <div class="dish-title" id="title-snack2">...</div>
+            <div class="dish-weight" id="weight-snack2"></div>
+        </div>
+    </div>
+
+    <div>
+        <div class="summary-bar">
+            ≈ <span id="total-iron">0</span> мг железа за день
+        </div>
+    </div>
+
+    <button class="btn-generate" id="generateBtn">Собрать рацион</button>
+</div>
+
+<script>
+    function drawDish(canvas, type) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 120, 110);
+
+        function ellipse(x, y, rx, ry, fill, stroke) {
+            ctx.beginPath();
+            ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+        }
+
+        function circle(x, y, r, fill) {
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = fill;
+            ctx.fill();
+        }
+
+        function plate() {
+            ellipse(60, 72, 50, 28, '#e6dfd7', '#c8bfb5');
+            ellipse(60, 69, 42, 21, '#ffffff', null);
+        }
+
+        function bowl() {
+            ctx.beginPath();
+            ctx.moveTo(18, 60);
+            ctx.bezierCurveTo(18, 94, 102, 94, 102, 60);
+            ctx.fillStyle = '#efe9e1';
+            ctx.fill();
+            ctx.strokeStyle = '#c8bfb5';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ellipse(60, 60, 42, 15, '#ffffff', '#c8bfb5');
+        }
+
+        if (type === 'oatmeal_berries') {
+            bowl();
+            ellipse(60, 61, 35, 11, '#e8cfa8');
+            circle(48, 59, 4, '#d94e4e');
+            circle(62, 62, 4, '#3b4d7a');
+            circle(72, 58, 3.5, '#d94e4e');
+            circle(56, 56, 3, '#3b4d7a');
+        } else if (type === 'eggs_greens') {
+            plate();
+            ellipse(48, 67, 15, 9, '#fffdf7', '#e5dccb');
+            circle(48, 66, 6, '#f5b82e');
+            ellipse(72, 70, 14, 8, '#fffdf7', '#e5dccb');
+            circle(72, 69, 6, '#f5b82e');
+            circle(58, 59, 3, '#5b9a42');
+            circle(65, 76, 3, '#5b9a42');
+        } else if (type === 'buckwheat') {
+            bowl();
+            ellipse(60, 61, 35, 11, '#9c6b43');
+            circle(50, 60, 2, '#6e4525');
+            circle(65, 62, 2, '#6e4525');
+            circle(58, 58, 2, '#6e4525');
+        } else if (type === 'oatmeal_raisins') {
+            bowl();
+            ellipse(60, 61, 35, 11, '#ebd4b0');
+            ellipse(48, 60, 3, 2, '#5c3a2e');
+            ellipse(64, 63, 3, 2, '#5c3a2e');
+            ellipse(68, 58, 3, 2, '#5c3a2e');
+        } else if (type === 'cottage_berries') {
+            bowl();
+            ellipse(60, 61, 34, 11, '#f7f7fa');
+            circle(50, 59, 4, '#3b4d7a');
+            circle(64, 61, 4, '#d94e4e');
+            circle(58, 56, 3.5, '#3b4d7a');
+        } else if (type === 'buckwheat_chicken') {
+            plate();
+            ellipse(46, 68, 17, 10, '#9c6b43');
+            ellipse(74, 64, 14, 8, '#e5a967');
+            circle(68, 75, 5, '#68a347');
+            circle(79, 73, 4, '#e05344');
+        } else if (type === 'lentil_soup') {
+            bowl();
+ellipse(60, 61, 35, 11, '#d97a38');
+circle(52, 60, 3, '#68a347');
+circle(67, 62, 3, '#f2b84b');
+} else if (type === 'beef_veggies') {
+plate();
+ellipse(48, 67, 15, 9, '#824634');
+circle(72, 64, 7, '#f2d16b');
+circle(68, 74, 5, '#e87a38');
+circle(79, 72, 5, '#68a347');
+} else if (type === 'liver_buckwheat') {
+plate();
+ellipse(46, 68, 16, 10, '#9c6b43');
+ellipse(73, 67, 15, 9, '#6e362c');
+} else if (type === 'turkey_rice') {
+plate();
+ellipse(46, 68, 16, 10, '#f2efe9', '#dcd5ca');
+ellipse(73, 64, 14, 8, '#e8b88a');
+circle(72, 74, 5, '#68a347');
+} else if (type === 'omelet_spinach') {
+plate();
+ellipse(60, 68, 27, 13, '#f7d358');
+circle(52, 66, 4, '#4f8a36');
+circle(68, 69, 4, '#4f8a36');
+circle(60, 64, 3, '#4f8a36');
+} else if (type === 'baked_fish') {
+plate();
+ellipse(60, 67, 23, 9, '#f09c75');
+circle(52, 76, 4, '#68a347');
+circle(68, 76, 4, '#f2c94c');
+} else if (type === 'cottage_casserole') {
+plate();
+ctx.fillStyle = '#f7d674';
+ctx.fillRect(42, 58, 36, 18);
+ctx.fillStyle = '#e0b243';
+ctx.fillRect(42, 72, 36, 6);
+} else if (type === 'veggie_stew') {
+plate();
+circle(50, 66, 7, '#e87a38');
+circle(66, 64, 7, '#68a347');
+circle(58, 73, 6, '#d94e44');
+ellipse(73, 72, 5, 3, '#8c3b3b');
+} else if (type === 'omelet_broccoli') {
+plate();
+ellipse(60, 68, 27, 13, '#f7d358');
+circle(50, 67, 6, '#4a8c36');
+circle(68, 66, 6, '#4a8c36');
+} else if (type === 'apple') {
+circle(53, 68, 17, '#e04f44');
+circle(67, 68, 17, '#e04f44');
+ctx.strokeStyle = '#6e472b';
+ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(60, 52); ctx.lineTo(64, 38); ctx.stroke();
+ellipse(70, 42, 8, 4, '#68a347');
+} else if (type === 'dried_apricots') {
+plate();
+ellipse(48, 67, 11, 7, '#eb8928');
+ellipse(68, 65, 11, 7, '#f29d38');
+ellipse(58, 74, 11, 7, '#df781c');
+} else if (type === 'pear') {
+circle(60, 72, 19, '#b8cc47');
+circle(60, 54, 12, '#b8cc47');
+ctx.strokeStyle = '#6e472b';
+ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(60, 42); ctx.lineTo(62, 30); ctx.stroke();
+} else if (type === 'orange') {
+circle(60, 64, 25, '#f58c22');
+circle(60, 42, 2.5, '#5b8c36');
+} else if (type === 'pumpkin_seeds') {
+plate();
+ellipse(50, 67, 7, 3.5, '#9ab87a');
+ellipse(66, 65, 7, 3.5, '#8aa86a');
+ellipse(58, 73, 7, 3.5, '#9ab87a');
+} else if (type === 'yogurt') {
+bowl();
+ellipse(60, 61, 34, 11, '#fcfaf7');
+circle(54, 60, 3, '#4f6396');
+circle(65, 62, 3, '#4f6396');
+} else if (type === 'cottage_5') {
+bowl();
+ellipse(60, 61, 34, 11, '#f2f2f5');
+circle(52, 60, 3, '#dcdce2');
+circle(64, 62, 3, '#dcdce2');
+} else if (type === 'spinach_tomato') {
+plate();
+circle(52, 66, 8, '#55943c');
+circle(68, 67, 8, '#64a649');
+circle(60, 73, 6, '#e04f44');
+circle(62, 61, 5, '#e04f44');
+} else if (type === 'kefir') {
+ctx.fillStyle = '#eef4f8';
+ctx.fillRect(44, 32, 32, 60);
+ctx.strokeStyle = '#c5d3de';
+ctx.lineWidth = 2;
+ctx.strokeRect(44, 32, 32, 60);
+ctx.fillStyle = '#ffffff';
+ctx.fillRect(46, 48, 28, 42);
+} else if (type === 'beet_apple') {
+plate();
+circle(52, 68, 8, '#8f2447');
+circle(68, 68, 8, '#a32952');
+circle(60, 62, 6, '#e8d89b');
+}
+}
+const menuData = {
+breakfast: {
+lastIndex: -1,
+items: [
+{ title: "Овсяная каша с ягодами", weight: "200 г", iron: 4.2, icon: "oatmeal_berries" },
+{ title: "Яичница с зеленью", weight: "150 г", iron: 3.8, icon: "eggs_greens" },
+{ title: "Гречневая каша", weight: "200 г", iron: 4.5, icon: "buckwheat" },
+{ title: "Овсяная каша с изюмом", weight: "200 г", iron: 4.4, icon: "oatmeal_raisins" },
+{ title: "Творог 5% с ягодами", weight: "200 г", iron: 1.5, icon: "cottage_berries" }
+]
+},
+lunch: {
+lastIndex: -1,
+items: [
+{ title: "Гречка с курицей и овощным салатом", weight: "250 г", iron: 5.4, icon: "buckwheat_chicken" },
+{ title: "Чечевичный суп с овощами", weight: "250 г", iron: 6.2, icon: "lentil_soup" },
+{ title: "Говядина с овощами и картофелем", weight: "250 г", iron: 6.8, icon: "beef_veggies" },
+{ title: "Куриная печень с гречкой", weight: "250 г", iron: 8.5, icon: "liver_buckwheat" },
+{ title: "Индейка с овощами и рисом", weight: "250 г", iron: 4.6, icon: "turkey_rice" }
+]
+},
+dinner: {
+lastIndex: -1,
+items: [
+{ title: "Омлет со шпинатом", weight: "150 г", iron: 3.6, icon: "omelet_spinach" },
+{ title: "Рыба запечённая с овощами", weight: "150 г", iron: 2.8, icon: "baked_fish" },
+{ title: "Творожная запеканка", weight: "150 г", iron: 1.4, icon: "cottage_casserole" },
+{ title: "Овощное рагу с фасолью", weight: "150 г", iron: 3.2, icon: "veggie_stew" },
+{ title: "Овощной омлет с брокколи", weight: "150 г", iron: 3.4, icon: "omelet_broccoli" }
+]
+},
+snack1: {
+lastIndex: -1,
+items: [
+{ title: "Яблоко", weight: "150 г", iron: 1.1, icon: "apple" },
+{ title: "Курага", weight: "30 г", iron: 1.9, icon: "dried_apricots" },
+{ title: "Груша", weight: "150 г", iron: 1.2, icon: "pear" },
+{ title: "Апельсин", weight: "150 г", iron: 0.6, icon: "orange" },
+{ title: "Тыквенные семечки", weight: "30 г", iron: 4.2, icon: "pumpkin_seeds" }
+]
+},
+snack2: {
+lastIndex: -1,
+items: [
+{ title: "Йогурт натуральный", weight: "100 г", iron: 0.5, icon: "yogurt" },
+{ title: "Творог 5%", weight: "100 г", iron: 0.5, icon: "cottage_5" },
+{ title: "Салат из шпината и помидоров", weight: "100 г", iron: 2.2, icon: "spinach_tomato" },
+{ title: "Кефир 2,5%", weight: "200 мл", iron: 0.3, icon: "kefir" },
+{ title: "Салат из свёклы и яблока", weight: "100 г", iron: 1.9, icon: "beet_apple" }
+]
+}
+};
+function updateMeal(mealKey) {
+const meal = menuData[mealKey];
+const items = meal.items;
+let randomIndex;
+do {
+randomIndex = Math.floor(Math.random() * items.length);
+} while (randomIndex === meal.lastIndex && items.length > 1);
+meal.lastIndex = randomIndex;
+const selected = items[randomIndex];
+const wrapEl = document.getElementById('wrap-' + mealKey);
+const canvasEl = document.getElementById('canvas-' + mealKey);
+const titleEl = document.getElementById('title-' + mealKey);
+const weightEl = document.getElementById('weight-' + mealKey);
+wrapEl.classList.add('fade');
+setTimeout(function() {
+drawDish(canvasEl, selected.icon);
+titleEl.textContent = selected.title;
+weightEl.textContent = selected.weight;
+wrapEl.classList.remove('fade');
+}, 150);
+return selected.iron;
+}
+function generateFullRation() {
+let totalIron = 0;
+totalIron += updateMeal('breakfast');
+totalIron += updateMeal('lunch');
+totalIron += updateMeal('dinner');
+totalIron += updateMeal('snack1');
+totalIron += updateMeal('snack2');
+document.getElementById('total-iron').textContent = totalIron.toFixed(1).replace('.', ',');
+}
+document.getElementById('generateBtn').addEventListener('click', generateFullRation);
+window.addEventListener('DOMContentLoaded', generateFullRation);
+</script>
+</body>
+</html>
